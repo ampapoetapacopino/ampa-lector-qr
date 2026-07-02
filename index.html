@@ -257,6 +257,11 @@
           (datos.apellidos || "") + " " + (datos.nombres || "") +
           datoExtra +
           "<small>Código: " + datos.codigo + "</small>";
+      } else if (datos.estado === "NO_SOCIO") {
+        resultadoDiv.className = "estado-NO_ENCONTRADO";
+        resultadoDiv.innerHTML = "❌ NO ES SOCIO ESTE CURSO<br>" +
+          (datos.apellidos || "") + " " + (datos.nombres || "") +
+          "<small>Código: " + datos.codigo + "</small>";
       } else {
         resultadoDiv.className = "estado-NO_ENCONTRADO";
         resultadoDiv.innerHTML = "❌ CÓDIGO NO ENCONTRADO<br><small>" + (datos.codigo || "") + "</small>";
