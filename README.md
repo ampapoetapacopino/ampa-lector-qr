@@ -1,0 +1,1 @@
+# ampa-lector-qr
