@@ -107,6 +107,30 @@
       margin-top: 12px;
       background: #888;
     }
+    #entradaManual {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    #entradaManual input {
+      flex: 1;
+      padding: 10px;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+    #entradaManual button {
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background: #2c6e49;
+      color: white;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     #contador {
       text-align: center;
       font-size: 13px;
@@ -139,6 +163,12 @@
     <div id="eventoActual"></div>
     <div id="lector"></div>
     <div id="resultado" class="estado-ESPERA">Apunta la cámara a un código QR</div>
+
+    <!-- Entrada manual de código -->
+    <div id="entradaManual">
+      <input type="text" id="inputCodigo" placeholder="Introduce el código a mano" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+      <button onclick="procesarManual()">Validar</button>
+    </div>
     <div id="contador">0 escaneos en esta sesión</div>
     <button id="botonCambiarEvento" onclick="cambiarEvento()">Cambiar de evento</button>
   </div>
@@ -202,6 +232,17 @@
           "No se pudo acceder a la cámara.<br><small>" + detalle + "</small>" +
           "<br><small>Revisa que el navegador tenga permiso de cámara (candado en la barra de direcciones, o Ajustes del móvil).</small>";
       });
+    }
+
+    function procesarManual() {
+      let codigo = document.getElementById("inputCodigo").value.trim().toUpperCase();
+      if (!codigo) {
+        alert("Introduce un código antes de validar.");
+        return;
+      }
+      if (procesando) return;
+      document.getElementById("inputCodigo").value = "";
+      onLecturaCorrecta(codigo);
     }
 
     function onLecturaCorrecta(textoLeido) {
