@@ -128,6 +128,7 @@
     <div id="selectorTipo">
       <button type="button" class="boton-tipo seleccionado" data-tipo="agendas" onclick="elegirTipo('agendas')">📒 Entrega de agendas</button>
       <button type="button" class="boton-tipo" data-tipo="fiesta" onclick="elegirTipo('fiesta')">🎉 Entrada a la fiesta</button>
+      <button type="button" class="boton-tipo" data-tipo="camisetas" onclick="elegirTipo('camisetas')">👕 Entrega de camisetas</button>
     </div>
 
     <button onclick="empezarEscaneo()">Empezar a escanear</button>
@@ -241,26 +242,34 @@
           datoExtra = (datos.numAgendas === null)
             ? "<br><strong>⚠️ Sin dato de agendas</strong>"
             : "<br><strong>📒 Agendas a entregar: " + datos.numAgendas + "</strong>";
-        } else {
+        } else if (datos.tipo === "fiesta") {
           datoExtra = "<br><strong>👦👧 Nº de hijos socios: " + datos.numHijos + "</strong>";
+        } else if (datos.tipo === "camisetas" && datos.cursos) {
+          datoExtra = "<br>" + datos.cursos.map(function(c) {
+            return "<strong>👕 " + c.curso + ": " + c.nombre + "</strong>";
+          }).join("<br>");
         }
       }
 
       if (datos.estado === "OK") {
         resultadoDiv.className = "estado-OK";
-        resultadoDiv.innerHTML = "✅ " + (datos.apellidos || "") + "<br>" + (datos.nombres || "") +
+        resultadoDiv.innerHTML = "✅ " + (datos.apellidos || "") + "<br>" + (datos.nombres && datos.tipo !== "camisetas" ? datos.nombres : "") +
           datoExtra +
           "<small>Código: " + datos.codigo + "</small>";
       } else if (datos.estado === "REPETIDO") {
         resultadoDiv.className = "estado-REPETIDO";
         resultadoDiv.innerHTML = "⚠️ YA REGISTRADO (van " + datos.veces + " veces)<br>" +
-          (datos.apellidos || "") + " " + (datos.nombres || "") +
+          (datos.apellidos || "") +
           datoExtra +
           "<small>Código: " + datos.codigo + "</small>";
       } else if (datos.estado === "NO_SOCIO") {
         resultadoDiv.className = "estado-NO_ENCONTRADO";
         resultadoDiv.innerHTML = "❌ NO ES SOCIO ESTE CURSO<br>" +
           (datos.apellidos || "") + " " + (datos.nombres || "") +
+          "<small>Código: " + datos.codigo + "</small>";
+      } else if (datos.estado === "NO_CAMISETA") {
+        resultadoDiv.className = "estado-NO_ENCONTRADO";
+        resultadoDiv.innerHTML = "❌ NO TIENE DERECHO A CAMISETA<br>" +
           "<small>Código: " + datos.codigo + "</small>";
       } else {
         resultadoDiv.className = "estado-NO_ENCONTRADO";
