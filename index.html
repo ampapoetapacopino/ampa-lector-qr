@@ -3,6 +3,7 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -20,51 +21,31 @@
     }
     #pantallaEvento {
       max-width: 420px;
-      margin: 40px auto;
+      margin: 24px auto;
       background: white;
       border-radius: 12px;
       padding: 24px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
-    #pantallaEvento input {
-      width: 100%;
-      padding: 12px;
-      font-size: 16px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      margin-bottom: 12px;
-    }
-    #pantallaEvento button, #botonCambiarEvento {
-      width: 100%;
-      padding: 12px;
-      font-size: 16px;
+    #pantallaEvento p {
+      margin: 0 0 16px 0;
+      text-align: center;
       font-weight: bold;
-      border: none;
-      border-radius: 8px;
-      background: #2c6e49;
-      color: white;
-      cursor: pointer;
-    }
-    #selectorTipo {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
     }
     .boton-tipo {
-      flex: 1;
-      padding: 12px 6px;
-      font-size: 14px;
-      border: 2px solid #ccc;
-      border-radius: 8px;
-      background: white;
-      color: #333;
+      display: block;
+      width: 100%;
+      padding: 18px 12px;
+      margin-bottom: 12px;
+      font-size: 17px;
+      font-weight: bold;
+      border: 2px solid #2c6e49;
+      border-radius: 10px;
+      background: #e6f2ec;
+      color: #1d4d33;
       cursor: pointer;
     }
-    .boton-tipo.seleccionado {
-      border-color: #2c6e49;
-      background: #e6f2ec;
-      font-weight: bold;
-    }
+    .boton-tipo:active { background: #cfe6d9; }
     #contenedorLector {
       display: none;
       max-width: 480px;
@@ -72,9 +53,13 @@
     }
     #eventoActual {
       text-align: center;
-      font-size: 14px;
-      color: #555;
-      margin-bottom: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #1d4d33;
+      background: #e6f2ec;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
     }
     #lector {
       width: 100%;
@@ -104,8 +89,16 @@
       margin-top: 6px;
     }
     #botonCambiarEvento {
+      width: 100%;
       margin-top: 12px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
       background: #888;
+      color: white;
+      cursor: pointer;
     }
     #entradaManual {
       display: flex;
@@ -143,19 +136,13 @@
 
   <h1>Lector QR — AMPA</h1>
 
-  <!-- Pantalla 1: elegir el evento antes de empezar a escanear -->
+  <!-- Pantalla 1: elegir el evento. Al pulsar un botón empieza a escanear. -->
   <div id="pantallaEvento">
-    <label for="inputEvento"><strong>Nombre del evento:</strong></label><br><br>
-    <input type="text" id="inputEvento" placeholder="Ej: Entrega de agendas 2026">
-
-    <label><strong>Tipo de control:</strong></label><br><br>
-    <div id="selectorTipo">
-      <button type="button" class="boton-tipo seleccionado" data-tipo="agendas" onclick="elegirTipo('agendas')">📒 Entrega de agendas</button>
-      <button type="button" class="boton-tipo" data-tipo="fiesta" onclick="elegirTipo('fiesta')">🎉 Entrada a la fiesta</button>
-      <button type="button" class="boton-tipo" data-tipo="camisetas" onclick="elegirTipo('camisetas')">👕 Entrega de camisetas</button>
-    </div>
-
-    <button onclick="empezarEscaneo()">Empezar a escanear</button>
+    <p>¿Qué evento vas a controlar?</p>
+    <button type="button" class="boton-tipo" onclick="empezarEscaneo('agendas')">📒 Entrega de agendas</button>
+    <button type="button" class="boton-tipo" onclick="empezarEscaneo('navidad')">🎄 Evento de Navidad</button>
+    <button type="button" class="boton-tipo" onclick="empezarEscaneo('camisetas')">👕 Entrega de camisetas</button>
+    <button type="button" class="boton-tipo" onclick="empezarEscaneo('fiesta')">🎉 Entrada a la fiesta</button>
   </div>
 
   <!-- Pantalla 2: lector activo -->
@@ -174,48 +161,44 @@
   </div>
 
   <script>
-    // ⚠️ IMPORTANTE: pega aquí la URL de tu Web App de Apps Script
-    // (Implementar -> Gestionar implementaciones -> copiar URL de "Aplicación web")
+    // URL de la Web App de Apps Script (backend)
     const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbzFGIknANrkLsfR__hC-s2C2JnaK1SYx3k5WuwxRz-ITlB1xLXkSZ1_OViN0hKQ4ha-yA/exec";
 
-    let nombreEvento = "";
-    let tipoEvento = "agendas";
+    const NOMBRES_EVENTO = {
+      agendas:   "📒 Entrega de agendas",
+      navidad:   "🎄 Evento de Navidad",
+      camisetas: "👕 Entrega de camisetas",
+      fiesta:    "🎉 Entrada a la fiesta"
+    };
+
+    let tipoEvento = "";
     let escaner = null;
     let procesando = false;
     let totalEscaneos = 0;
 
-    function elegirTipo(tipo) {
+    function empezarEscaneo(tipo) {
       tipoEvento = tipo;
-      document.querySelectorAll(".boton-tipo").forEach(function(boton) {
-        boton.classList.toggle("seleccionado", boton.dataset.tipo === tipo);
-      });
-    }
-
-    function empezarEscaneo() {
-      let valor = document.getElementById("inputEvento").value.trim();
-      if (!valor) {
-        alert("Escribe el nombre del evento antes de continuar.");
-        return;
-      }
-      nombreEvento = valor;
       document.getElementById("pantallaEvento").style.display = "none";
       document.getElementById("contenedorLector").style.display = "block";
-      let etiquetaTipo = tipoEvento === "fiesta" ? "Entrada a la fiesta" : "Entrega de agendas";
-      document.getElementById("eventoActual").textContent = "Evento: " + nombreEvento + " — " + etiquetaTipo;
-
+      document.getElementById("eventoActual").textContent = NOMBRES_EVENTO[tipo];
       iniciarCamara();
     }
 
     function cambiarEvento() {
+      let volver = function() {
+        tipoEvento = "";
+        totalEscaneos = 0;
+        document.getElementById("contador").textContent = "0 escaneos en esta sesión";
+        document.getElementById("resultado").className = "estado-ESPERA";
+        document.getElementById("resultado").textContent = "Apunta la cámara a un código QR";
+        document.getElementById("contenedorLector").style.display = "none";
+        document.getElementById("pantallaEvento").style.display = "block";
+      };
       if (escaner) {
-        escaner.stop().catch(function() {});
+        escaner.stop().then(function() { escaner.clear(); }).catch(function() {}).finally(volver);
+      } else {
+        volver();
       }
-      totalEscaneos = 0;
-      document.getElementById("contador").textContent = "0 escaneos en esta sesión";
-      document.getElementById("resultado").className = "estado-ESPERA";
-      document.getElementById("resultado").textContent = "Apunta la cámara a un código QR";
-      document.getElementById("contenedorLector").style.display = "none";
-      document.getElementById("pantallaEvento").style.display = "block";
     }
 
     function iniciarCamara() {
@@ -230,7 +213,7 @@
         document.getElementById("resultado").className = "estado-NO_ENCONTRADO";
         document.getElementById("resultado").innerHTML =
           "No se pudo acceder a la cámara.<br><small>" + detalle + "</small>" +
-          "<br><small>Revisa que el navegador tenga permiso de cámara (candado en la barra de direcciones, o Ajustes del móvil).</small>";
+          "<br><small>Revisa que el navegador tenga permiso de cámara. Mientras tanto puedes introducir el código a mano.</small>";
       });
     }
 
@@ -253,7 +236,7 @@
       resultadoDiv.className = "estado-ESPERA";
       resultadoDiv.textContent = "Comprobando código...";
 
-      let url = URL_APPS_SCRIPT + "?action=registrar&codigo=" + encodeURIComponent(textoLeido) + "&evento=" + encodeURIComponent(nombreEvento) + "&tipo=" + encodeURIComponent(tipoEvento);
+      let url = URL_APPS_SCRIPT + "?action=registrar&codigo=" + encodeURIComponent(textoLeido) + "&tipo=" + encodeURIComponent(tipoEvento);
 
       fetch(url)
         .then(function(respuesta) { return respuesta.json(); })
@@ -265,9 +248,8 @@
           resultadoDiv.innerHTML = "Error de conexión, vuelve a intentarlo.<br><small>" + error.message + "</small>";
         })
         .finally(function() {
-          // Pequeña pausa antes de permitir otro escaneo, para que se pueda
-          // leer el resultado en pantalla y no se vuelva a leer el mismo QR
-          // por error si la cámara sigue apuntando a él.
+          // Pausa antes de permitir otro escaneo, para poder leer el resultado
+          // y evitar que se vuelva a leer el mismo QR si la cámara sigue apuntando a él.
           setTimeout(function() { procesando = false; }, 2500);
         });
     }
@@ -283,7 +265,7 @@
           datoExtra = (datos.numAgendas === null)
             ? "<br><strong>⚠️ Sin dato de agendas</strong>"
             : "<br><strong>📒 Agendas a entregar: " + datos.numAgendas + "</strong>";
-        } else if (datos.tipo === "fiesta") {
+        } else if (datos.tipo === "fiesta" || datos.tipo === "navidad") {
           datoExtra = "<br><strong>👦👧 Nº de hijos socios: " + datos.numHijos + "</strong>";
         } else if (datos.tipo === "camisetas" && datos.cursos) {
           datoExtra = "<br>" + datos.cursos.map(function(c) {
@@ -312,6 +294,9 @@
         resultadoDiv.className = "estado-NO_ENCONTRADO";
         resultadoDiv.innerHTML = "❌ NO TIENE DERECHO A CAMISETA<br>" +
           "<small>Código: " + datos.codigo + "</small>";
+      } else if (datos.estado === "ERROR") {
+        resultadoDiv.className = "estado-NO_ENCONTRADO";
+        resultadoDiv.innerHTML = "⚠️ " + (datos.mensaje || "Error inesperado") + "<br><small>Vuelve a intentarlo</small>";
       } else {
         resultadoDiv.className = "estado-NO_ENCONTRADO";
         resultadoDiv.innerHTML = "❌ CÓDIGO NO ENCONTRADO<br><small>" + (datos.codigo || "") + "</small>";
